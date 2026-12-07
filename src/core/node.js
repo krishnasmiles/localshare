@@ -26,6 +26,7 @@ class LocalShareNode extends EventEmitter {
     this.transfers = new Map(); // id -> internal transfer
     this.sessions = new Map(); // upload token -> receiving session
     this.pending = new Map(); // request id -> { resolve }
+    this._msgLog = new Map(); // ip -> recent message times (rate limit)
     this.discovery = new Discovery({
       id,
       port: discoveryPort,
@@ -117,7 +118,7 @@ class LocalShareNode extends EventEmitter {
     }
     if (req.method === 'POST' && parts[1] === 'request') return this._handleRequest(req, res);
     if (req.method === 'PUT' && parts[1] === 'upload') return this._handleUpload(req, res, parts[2], Number(parts[3]));
-    if (req.method === 'POST' && parts[1] === 'text') return this._handleText(req, res);
+    if (req.method === 'POST' && parts[1] === 'msg') return this._handleMessage(req, res);
     if (req.method === 'POST' && parts[1] === 'cancel') return this._handleRemoteCancel(req, res, parts[2]);
     return this._fail(res, 404, 'not found');
   }
@@ -193,57 +194,36 @@ class LocalShareNode extends EventEmitter {
     res.end(JSON.stringify({ accepted: true, token }));
   }
 
-  // Clipboard text from another person. Always asks first, even with auto-accept on,
-  // so a stranger can never silently overwrite what you have copied.
-  async _handleText(req, res) {
+  // ---------------------------------------------------------------- chat
+  // Messages are only ever held in memory (here they are just passed on to the window), so
+  // closing the app erases them. No prompt per message: they never touch the clipboard or disk.
+  async _handleMessage(req, res) {
     let body;
-    try { body = await this._readJson(req, 1.2 * 1024 * 1024); } catch (e) { return this._fail(res, 400, e.message); }
+    try { body = await this._readJson(req, 64 * 1024); } catch (e) { return this._fail(res, 400, e.message); }
     const text = typeof body.text === 'string' ? body.text : '';
-    if (!text || text.length > 1000000) return this._fail(res, 400, 'bad text');
+    if (!text.trim() || text.length > 4000) return this._fail(res, 400, 'bad message');
     const ip = req.socket.remoteAddress;
-    if ([...this.pending.values()].filter((p) => p.ip === ip).length >= 3) return this._fail(res, 429, 'too many requests');
+    const now = Date.now();
+    const log = (this._msgLog.get(ip) || []).filter((x) => now - x < 60000);
+    if (log.length >= 60) return this._fail(res, 429, 'too many messages');
+    log.push(now);
+    this._msgLog.set(ip, log);
     const fromName = String(body.fromName ?? '').trim().slice(0, 40) || 'Unknown';
-    const preview = text.replace(/\s+/g, ' ').trim().slice(0, 200);
-    const t = this._newTransfer({
-      direction: 'recv', kind: 'text', peerId: String(body.fromId ?? ''), peerName: fromName, count: 1,
-      totalSize: Buffer.byteLength(text), status: 'prompt', names: [preview.slice(0, 60)],
-    });
-    const accepted = await new Promise((resolve) => {
-      const timer = setTimeout(() => finish(false), PROMPT_TIMEOUT_MS);
-      const finish = (answer) => { clearTimeout(timer); if (this.pending.delete(t.id)) resolve(answer); };
-      this.pending.set(t.id, { ip, resolve: finish });
-      res.on('close', () => { if (!res.writableEnded && this.pending.has(t.id)) { finish(false); this.emit('incoming-cancelled', t.id); } });
-      this.emit('incoming', { requestId: t.id, kind: 'text', fromName, count: 1, totalSize: t.totalSize, names: [preview], address: ip });
-    });
-    t.status = accepted ? 'done' : 'declined';
-    t.doneBytes = accepted ? t.totalSize : 0;
-    if (accepted) this.emit('text-received', { fromName, text });
-    this._update(t, { force: true });
-    if (!res.writableEnded && !res.destroyed) {
-      res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ accepted }));
-    }
+    this.emit('message', { peerId: String(body.fromId ?? ''), fromName, text, at: now });
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end('{"ok":true}');
   }
 
-  async sendText(peerId, text) {
+  async sendMessage(peerId, text) {
     const peer = this.discovery.peerMap.get(peerId);
     if (!peer) throw new Error('That person is no longer nearby.');
-    if (Buffer.byteLength(text) > 1000000) throw new Error('That text is too long to send as a clipboard. Save it as a file instead.');
-    const t = this._newTransfer({
-      direction: 'send', kind: 'text', peerId, peerName: peer.name, count: 1, totalSize: Buffer.byteLength(text),
-      status: 'waiting', names: [text.replace(/\s+/g, ' ').trim().slice(0, 60)],
-    });
-    this._update(t, { force: true });
-    this._post(peer, '/ls/text', { fromId: this.id, fromName: this.getName(), text }, t).then((r) => {
-      if (t.cancelled) return;
-      t.status = r.status === 200 && r.body.accepted ? 'done' : 'declined';
-      t.doneBytes = t.status === 'done' ? t.totalSize : 0;
-      this._update(t, { force: true });
-    }).catch((err) => {
-      if (FINAL.has(t.status)) return;
-      t.status = 'failed'; t.error = err.message; this._update(t, { force: true });
-    });
-    return t.id;
+    if (!String(text).trim()) throw new Error('Type a message first.');
+    if (text.length > 4000) throw new Error('That message is too long (4000 characters max).');
+    let r;
+    try { r = await this._post(peer, '/ls/msg', { fromId: this.id, fromName: this.getName(), text }); }
+    catch (err) { throw new Error(`Could not reach ${peer.name}. Check you are on the same Wi-Fi.`); }
+    if (r.status !== 200 || !r.body.ok) throw new Error(r.status === 404 ? `${peer.name} needs to update LocalShare to receive messages.` : `${peer.name} could not receive the message.`);
+    return true;
   }
 
   respond(requestId, accept) {

@@ -85,3 +85,25 @@ input:not([type=checkbox]) { width: 100%; font: 500 15px 'Work Sans'; padding: 1
 .item-top .item-meta { flex: none; white-space: nowrap; margin: 0; }
 .item-meta { overflow-wrap: anywhere; }
 .peer-actions { flex-wrap: wrap; }
+
+.ver { position: fixed; right: 12px; bottom: 5px; font-size: 11px; color: var(--muted); opacity: .8; pointer-events: none; user-select: none; }
+.pill.icon { display: inline-flex; align-items: center; justify-content: center; padding: 9px 13px; }
+.pill.icon svg { display: block; }
+
+.chat-title { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.chat-title h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.note { font-size: 12px; margin: -6px 0 10px; }
+.chat-list { list-style: none; margin: 0; padding: 0; flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; gap: 10px; }
+.msg { display: flex; flex-direction: column; max-width: 82%; min-width: 0; }
+.msg.mine { align-self: flex-end; align-items: flex-end; } .msg.theirs { align-self: flex-start; }
+.bubble { padding: 9px 13px; border-radius: 16px; background: var(--card-2); border: 1px solid var(--border); white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
+.msg.mine .bubble { background: var(--accent); color: var(--accent-ink); border-color: transparent; border-bottom-right-radius: 5px; }
+.msg.theirs .bubble { border-bottom-left-radius: 5px; }
+.msg-meta { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); margin-top: 3px; }
+.msg.failed .msg-meta { color: var(--bad); }
+.pill.tiny { padding: 2px 7px; border-radius: 8px; } .pill.tiny svg { width: 13px; height: 13px; }
+.chat-form { display: flex; gap: 10px; align-items: flex-end; margin-top: 12px; }
+.chat-form textarea { flex: 1; resize: none; font: 500 15px "Work Sans"; padding: 10px 14px; border-radius: 14px; border: 1px solid var(--border); background: var(--card-2); color: var(--text); user-select: text; }
+.chat-form textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.chat-form .pill { padding: 12px 15px; }
+.badge { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 99px; background: var(--bad); color: #fff; font: 700 11px/18px "Work Sans"; text-align: center; }

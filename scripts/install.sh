@@ -4,7 +4,8 @@ set -euo pipefail
 REPO="krishnasmiles/localshare"   # <- replace with your GitHub user/repo
 # Newest release that already has the file for this system (a release can exist before its Mac build finishes).
 asset="LocalShare-mac.zip"; [ "$(uname -s)" = "Linux" ] && asset="LocalShare-linux.AppImage"
-URL="$(curl -fsSL "https://api.github.com/repos/$REPO/releases?per_page=10" | grep -o "https://[^\"]*/$asset" | head -1)"
+if [ -n "${VERSION:-}" ]; then URL="https://github.com/$REPO/releases/download/$VERSION/$asset"; else
+URL="$(curl -fsSL "https://api.github.com/repos/$REPO/releases?per_page=10" | grep -o "https://[^\"]*/$asset" | head -1)"; fi
 [ -n "$URL" ] || { echo "No build found yet. The cloud build may still be running - try again in a few minutes."; exit 1; }
 case "$(uname -s)" in
   Darwin)

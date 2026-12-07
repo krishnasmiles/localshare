@@ -11,14 +11,14 @@
 <header class="top">
   <div class="brand"><span class="logo" aria-hidden="true"><i></i></span><span class="brand-name">LocalShare</span></div>
   <div class="me" id="me"></div>
-  <button class="icon-btn" id="btn-settings" aria-label="Settings" title="Settings">⚙</button>
+  <button class="icon-btn" id="btn-settings" aria-label="Settings" title="Settings (name, save folder, auto-accept)">⚙</button>
 </header>
 
 <main>
   <section class="panel nearby">
     <div class="panel-head">
       <h2>Nearby</h2>
-      <button class="pill" id="btn-all" hidden>Send to everyone</button>
+      <button class="pill" id="btn-all" title="Pick files and send them to everyone nearby" hidden>Send to everyone</button>
     </div>
     <div id="peers" class="peers"></div>
     <div id="empty" class="empty">
@@ -28,14 +28,27 @@
     </div>
   </section>
 
-  <section class="panel activity">
+  <section class="panel activity" id="activity-panel">
     <div class="panel-head">
       <h2>Activity</h2>
-      <button class="link" id="btn-clear">Clear</button>
+      <button class="link" id="btn-clear" title="Remove finished items from this list">Clear</button>
     </div>
     <ul id="activity" class="activity-list"></ul>
     <p id="activity-empty" class="muted center">Nothing sent or received yet.</p>
   </section>
+
+<section class="panel chat" id="chat" hidden>
+  <div class="panel-head">
+    <div class="chat-title"><button class="icon-btn" id="chat-back" title="Back to activity" aria-label="Back to activity">←</button><h2 id="chat-name"></h2></div>
+  </div>
+  <p class="muted note">Messages exist only while the apps are open. Closing LocalShare erases them.</p>
+  <ul id="chat-list" class="chat-list"></ul>
+  <p id="chat-gone" class="muted center" hidden></p>
+  <form id="chat-form" class="chat-form">
+    <textarea id="chat-input" rows="2" maxlength="4000" placeholder="Type a message… (Enter to send, Shift+Enter for a new line)" aria-label="Message"></textarea>
+    <button class="pill primary icon" id="chat-send" type="submit" title="Send message (Enter)" aria-label="Send message"></button>
+  </form>
+</section>
 </main>
 
 <div id="drop-hint" class="drop-hint" hidden>Drop to send</div>
@@ -77,6 +90,7 @@
   </div>
 </div>
 
+<div id="version" class="ver"></div>
 <div id="toasts" class="toasts" aria-live="polite"></div>
 <script src="eta.js"></script>
 <script src="renderer.js"></script>

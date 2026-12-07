@@ -107,25 +107,25 @@ test('malicious file names cannot escape the save folder', async (t) => {
   assert.equal(status, 400);
 });
 
-test('clipboard text: asks first even with auto-accept, delivers exact text', async (t) => {
+test('chat messages arrive exactly, need no prompt, and are rate limited', async (t) => {
   const a = makeNode('Ann');
-  const b = makeNode('Ben', { auto: true });
+  const b = makeNode('Ben', { auto: false });
   await a.start(); await b.start();
   t.after(() => { a.stop(); b.stop(); });
   const ben = await until(() => a.peers().find((p) => p.name === 'Ben'));
-  const text = 'héllo\nwörld 😀 ' + 'x'.repeat(5000);
-  let asked = null; let received = null;
-  b.on('incoming', (r) => { asked = r; b.respond(r.requestId, true); });
-  b.on('text-received', (r) => { received = r; });
-  const id = await a.sendText(ben.id, text);
-  assert.equal((await waitFinal(a, id)).status, 'done');
-  assert.equal(asked.kind, 'text');
-  assert.equal(received.text, text);
-
-  b.removeAllListeners('incoming');
-  b.on('incoming', (r) => b.respond(r.requestId, false));
-  received = null;
-  const id2 = await a.sendText(ben.id, 'nope');
-  assert.equal((await waitFinal(a, id2)).status, 'declined');
-  assert.equal(received, null);
+  const got = [];
+  b.on('message', (m) => got.push(m));
+  b.on('incoming', () => assert.fail('a chat message must not trigger an accept prompt'));
+  const text = 'héllo\nwörld 😀 ' + 'x'.repeat(3000);
+  await a.sendMessage(ben.id, text);
+  await until(() => got.length === 1);
+  assert.equal(got[0].text, text);
+  assert.equal(got[0].fromName, 'Ann');
+  assert.equal(got[0].peerId, a.id);
+  await assert.rejects(() => a.sendMessage(ben.id, '   '));
+  await assert.rejects(() => a.sendMessage(ben.id, 'y'.repeat(4001)));
+  await assert.rejects(() => a.sendMessage('nobody', 'hi'), /no longer nearby/);
+  let blocked = 0;
+  for (let i = 0; i < 70; i++) { try { await a.sendMessage(ben.id, 'spam ' + i); } catch { blocked++; } }
+  assert.ok(blocked >= 9, 'rate limit should kick in');
 });
