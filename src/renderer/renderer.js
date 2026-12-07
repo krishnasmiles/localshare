@@ -38,7 +38,8 @@ function renderPeers() {
       el('div', { class: 'peer-sub', text: PLATFORMS[p.platform] || 'Computer' }),
       el('div', { class: 'peer-actions' },
         el('button', { class: 'pill small primary', text: 'Files', onclick: () => pickAndSend([p.id], 'file') }),
-        el('button', { class: 'pill small', text: 'Folder', onclick: () => pickAndSend([p.id], 'folder') })));
+        el('button', { class: 'pill small', text: 'Folder', onclick: () => pickAndSend([p.id], 'folder') }),
+        el('button', { class: 'pill small', text: 'Clipboard', title: 'Send what you last copied (text or image)', onclick: () => sendClipboard(p.id) })));
     card.addEventListener('dragover', (e) => { e.preventDefault(); e.stopPropagation(); card.classList.add('over'); });
     card.addEventListener('dragleave', () => card.classList.remove('over'));
     card.addEventListener('drop', (e) => {
@@ -49,6 +50,10 @@ function renderPeers() {
   }
 }
 
+async function sendClipboard(id) {
+  const r = await window.ls.sendClipboard(id);
+  if (!r.ok) toast(r.error);
+}
 async function pickAndSend(ids, kind) {
   const paths = await window.ls.pick(kind);
   if (paths.length) sendPaths(ids, paths);
@@ -64,7 +69,7 @@ async function sendPaths(ids, paths) {
 // ------------------------------------------------------------------ activity
 function itemFor(t) {
   const who = t.direction === 'send' ? `To ${t.peerName}` : `From ${t.peerName}`;
-  const label = t.count === 1 ? t.names[0] : `${t.count} files`;
+  const label = t.kind === 'text' ? `Text: ${t.names[0]}` : t.count === 1 ? t.names[0] : `${t.count} files`;
   const pct = t.totalSize ? Math.min(100, Math.round((t.doneBytes / t.totalSize) * 100)) : (t.status === 'done' ? 100 : 0);
   let status = '';
   let cls = '';
@@ -81,7 +86,7 @@ function itemFor(t) {
   if (!active) window.Eta.clear(t.id);
   const actions = el('div', { class: 'item-actions' });
   if (active) actions.append(el('button', { class: 'pill small', text: 'Cancel', onclick: () => window.ls.cancel(t.id) }));
-  if (t.status === 'done' && t.direction === 'recv') {
+  if (t.status === 'done' && t.direction === 'recv' && t.kind !== 'text') {
     actions.append(el('button', { class: 'pill small', text: 'Show in folder', onclick: () => (t.firstPath ? window.ls.reveal(t.firstPath) : window.ls.openFolder(t.savedDir)) }));
   }
   return el('li', { class: 'item', 'data-id': t.id },
@@ -107,8 +112,8 @@ function showNextIncoming() {
   const req = incomingQueue[0];
   $('modal-incoming').hidden = !req;
   if (!req) return;
-  $('in-title').textContent = `${req.fromName} wants to send you files`;
-  $('in-detail').textContent = `${req.count} file${req.count === 1 ? '' : 's'} · ${fmtSize(req.totalSize)}`;
+  $('in-title').textContent = req.kind === 'text' ? `${req.fromName} wants to send you text` : `${req.fromName} wants to send you files`;
+  $('in-detail').textContent = req.kind === 'text' ? `${fmtSize(req.totalSize)} · will be placed on your clipboard if you accept` : `${req.count} file${req.count === 1 ? '' : 's'} · ${fmtSize(req.totalSize)}`;
   $('in-names').replaceChildren(...req.names.map((n) => el('li', { text: n })), ...(req.count > req.names.length ? [el('li', { class: 'muted', text: `…and ${req.count - req.names.length} more` })] : []));
 }
 function answer(accept) {
@@ -143,6 +148,7 @@ async function init() {
   $('modal-name').hidden = !state.firstRun;
   if (state.firstRun) $('name-input').focus();
 
+  window.ls.onToast(toast);
   window.ls.onPeers((p) => { state.peers = p; renderPeers(); });
   window.ls.onTransfer((t) => { live.set(t.id, t); scheduleActivity(); });
   window.ls.onIncoming((r) => { incomingQueue.push(r); if (incomingQueue.length === 1) showNextIncoming(); });
@@ -168,6 +174,12 @@ async function init() {
 
   // drop anywhere = send to the only person nearby, otherwise point at a card
   let depth = 0;
+  // Ctrl/Cmd+V sends the clipboard to the only person nearby
+  window.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'v' && !/INPUT|TEXTAREA/.test(document.activeElement.tagName) && $('modal-incoming').hidden && $('modal-settings').hidden && $('modal-name').hidden) {
+      if (state.peers.length === 1) sendClipboard(state.peers[0].id); else toast(state.peers.length ? 'Press Clipboard on the person you want to send to' : 'Nobody is nearby yet');
+    }
+  });
   window.addEventListener('dragenter', (e) => { e.preventDefault(); depth++; $('drop-hint').hidden = state.peers.length === 0; });
   window.addEventListener('dragleave', () => { depth = Math.max(0, depth - 1); if (!depth) $('drop-hint').hidden = true; });
   window.addEventListener('dragover', (e) => e.preventDefault());

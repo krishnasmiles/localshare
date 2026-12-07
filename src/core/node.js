@@ -70,7 +70,7 @@ class LocalShareNode extends EventEmitter {
   // ---------------------------------------------------------------- snapshots
   _snapshot(t) {
     return {
-      id: t.id, direction: t.direction, peerId: t.peerId, peerName: t.peerName,
+      id: t.id, kind: t.kind || 'files', direction: t.direction, peerId: t.peerId, peerName: t.peerName,
       count: t.count, totalSize: t.totalSize, doneBytes: t.doneBytes, status: t.status,
       verified: t.verified, error: t.error, names: t.names, savedDir: t.savedDir,
       firstPath: t.firstPath, startedAt: t.startedAt, endedAt: t.endedAt,
@@ -117,6 +117,7 @@ class LocalShareNode extends EventEmitter {
     }
     if (req.method === 'POST' && parts[1] === 'request') return this._handleRequest(req, res);
     if (req.method === 'PUT' && parts[1] === 'upload') return this._handleUpload(req, res, parts[2], Number(parts[3]));
+    if (req.method === 'POST' && parts[1] === 'text') return this._handleText(req, res);
     if (req.method === 'POST' && parts[1] === 'cancel') return this._handleRemoteCancel(req, res, parts[2]);
     return this._fail(res, 404, 'not found');
   }
@@ -190,6 +191,59 @@ class LocalShareNode extends EventEmitter {
     this._update(t, { force: true });
     res.writeHead(200, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ accepted: true, token }));
+  }
+
+  // Clipboard text from another person. Always asks first, even with auto-accept on,
+  // so a stranger can never silently overwrite what you have copied.
+  async _handleText(req, res) {
+    let body;
+    try { body = await this._readJson(req, 1.2 * 1024 * 1024); } catch (e) { return this._fail(res, 400, e.message); }
+    const text = typeof body.text === 'string' ? body.text : '';
+    if (!text || text.length > 1000000) return this._fail(res, 400, 'bad text');
+    const ip = req.socket.remoteAddress;
+    if ([...this.pending.values()].filter((p) => p.ip === ip).length >= 3) return this._fail(res, 429, 'too many requests');
+    const fromName = String(body.fromName ?? '').trim().slice(0, 40) || 'Unknown';
+    const preview = text.replace(/\s+/g, ' ').trim().slice(0, 200);
+    const t = this._newTransfer({
+      direction: 'recv', kind: 'text', peerId: String(body.fromId ?? ''), peerName: fromName, count: 1,
+      totalSize: Buffer.byteLength(text), status: 'prompt', names: [preview.slice(0, 60)],
+    });
+    const accepted = await new Promise((resolve) => {
+      const timer = setTimeout(() => finish(false), PROMPT_TIMEOUT_MS);
+      const finish = (answer) => { clearTimeout(timer); if (this.pending.delete(t.id)) resolve(answer); };
+      this.pending.set(t.id, { ip, resolve: finish });
+      res.on('close', () => { if (!res.writableEnded && this.pending.has(t.id)) { finish(false); this.emit('incoming-cancelled', t.id); } });
+      this.emit('incoming', { requestId: t.id, kind: 'text', fromName, count: 1, totalSize: t.totalSize, names: [preview], address: ip });
+    });
+    t.status = accepted ? 'done' : 'declined';
+    t.doneBytes = accepted ? t.totalSize : 0;
+    if (accepted) this.emit('text-received', { fromName, text });
+    this._update(t, { force: true });
+    if (!res.writableEnded && !res.destroyed) {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ accepted }));
+    }
+  }
+
+  async sendText(peerId, text) {
+    const peer = this.discovery.peerMap.get(peerId);
+    if (!peer) throw new Error('That person is no longer nearby.');
+    if (Buffer.byteLength(text) > 1000000) throw new Error('That text is too long to send as a clipboard. Save it as a file instead.');
+    const t = this._newTransfer({
+      direction: 'send', kind: 'text', peerId, peerName: peer.name, count: 1, totalSize: Buffer.byteLength(text),
+      status: 'waiting', names: [text.replace(/\s+/g, ' ').trim().slice(0, 60)],
+    });
+    this._update(t, { force: true });
+    this._post(peer, '/ls/text', { fromId: this.id, fromName: this.getName(), text }, t).then((r) => {
+      if (t.cancelled) return;
+      t.status = r.status === 200 && r.body.accepted ? 'done' : 'declined';
+      t.doneBytes = t.status === 'done' ? t.totalSize : 0;
+      this._update(t, { force: true });
+    }).catch((err) => {
+      if (FINAL.has(t.status)) return;
+      t.status = 'failed'; t.error = err.message; this._update(t, { force: true });
+    });
+    return t.id;
   }
 
   respond(requestId, accept) {

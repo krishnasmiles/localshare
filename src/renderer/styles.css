@@ -84,3 +84,4 @@ input:not([type=checkbox]) { width: 100%; font: 500 15px 'Work Sans'; padding: 1
 .item-top .item-title { flex: 1 1 0; min-width: 0; }
 .item-top .item-meta { flex: none; white-space: nowrap; margin: 0; }
 .item-meta { overflow-wrap: anywhere; }
+.peer-actions { flex-wrap: wrap; }

@@ -1,7 +1,7 @@
 {
   "name": "localshare",
   "productName": "LocalShare",
-  "version": "1.1.2",
+  "version": "1.2.0",
   "description": "Send any file to anyone on the same Wi-Fi. No setup, no accounts.",
   "author": "LocalShare",
   "main": "src/main.js",

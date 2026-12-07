@@ -106,3 +106,26 @@ test('malicious file names cannot escape the save folder', async (t) => {
   });
   assert.equal(status, 400);
 });
+
+test('clipboard text: asks first even with auto-accept, delivers exact text', async (t) => {
+  const a = makeNode('Ann');
+  const b = makeNode('Ben', { auto: true });
+  await a.start(); await b.start();
+  t.after(() => { a.stop(); b.stop(); });
+  const ben = await until(() => a.peers().find((p) => p.name === 'Ben'));
+  const text = 'héllo\nwörld 😀 ' + 'x'.repeat(5000);
+  let asked = null; let received = null;
+  b.on('incoming', (r) => { asked = r; b.respond(r.requestId, true); });
+  b.on('text-received', (r) => { received = r; });
+  const id = await a.sendText(ben.id, text);
+  assert.equal((await waitFinal(a, id)).status, 'done');
+  assert.equal(asked.kind, 'text');
+  assert.equal(received.text, text);
+
+  b.removeAllListeners('incoming');
+  b.on('incoming', (r) => b.respond(r.requestId, false));
+  received = null;
+  const id2 = await a.sendText(ben.id, 'nope');
+  assert.equal((await waitFinal(a, id2)).status, 'declined');
+  assert.equal(received, null);
+});

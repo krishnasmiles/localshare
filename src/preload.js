@@ -12,6 +12,7 @@ contextBridge.exposeInMainWorld('ls', {
   pickFolderDir: () => ipcRenderer.invoke('pick-folder'),
   pick: (kind) => ipcRenderer.invoke('pick', kind),
   send: (peerId, paths) => ipcRenderer.invoke('send', peerId, paths),
+  sendClipboard: (peerId) => ipcRenderer.invoke('send-clipboard', peerId),
   respond: (id, accept) => ipcRenderer.send('respond', id, accept),
   cancel: (id) => ipcRenderer.send('cancel', id),
   reveal: (p) => ipcRenderer.send('reveal', p),
@@ -20,6 +21,7 @@ contextBridge.exposeInMainWorld('ls', {
   pathsFromFiles: (files) => Array.from(files).map((f) => webUtils.getPathForFile(f)).filter(Boolean),
   onPeers: on('peers'),
   onTransfer: on('transfer'),
+  onToast: on('toast'),
   onIncoming: on('incoming'),
   onIncomingCancelled: on('incoming-cancelled'),
 });

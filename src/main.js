@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Tray, Menu, ipcMain, dialog, shell, nativeImage, Notification } = require('electron');
+const { clipboard, app, BrowserWindow, Tray, Menu, ipcMain, dialog, shell, nativeImage, Notification } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
@@ -107,6 +107,10 @@ async function startNode() {
     if (!win || !win.isVisible()) showWindow();
     send('incoming', req);
   });
+  node.on('text-received', ({ fromName, text }) => {
+    clipboard.writeText(text);
+    send('toast', `${fromName}'s text is on your clipboard. Paste it anywhere.`);
+  });
   node.on('incoming-cancelled', (id) => send('incoming-cancelled', id));
   await node.start();
 }
@@ -147,6 +151,22 @@ function wireIpc() {
   ipcMain.handle('send', async (_e, peerId, paths) => {
     try { return { ok: true, id: await node.sendFiles(peerId, (paths || []).filter((p) => typeof p === 'string')) }; }
     catch (err) { return { ok: false, error: err.message }; }
+  });
+  ipcMain.handle('send-clipboard', async (_e, peerId) => {
+    try {
+      const text = clipboard.readText();
+      if (text && text.trim()) return { ok: true, id: await node.sendText(peerId, text) };
+      const img = clipboard.readImage();
+      if (!img.isEmpty()) {
+        const dir = path.join(os.tmpdir(), 'LocalShare');
+        fs.mkdirSync(dir, { recursive: true });
+        const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+        const p = path.join(dir, `clipboard-${stamp}.png`);
+        fs.writeFileSync(p, img.toPNG());
+        return { ok: true, id: await node.sendFiles(peerId, [p]) };
+      }
+      return { ok: false, error: 'Your clipboard is empty. Copy some text or an image first.' };
+    } catch (err) { return { ok: false, error: err.message }; }
   });
   ipcMain.on('respond', (_e, id, accept) => node.respond(id, accept));
   ipcMain.on('cancel', (_e, id) => node.cancel(id));
