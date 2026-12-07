@@ -20,8 +20,8 @@ h2 { font-size: 22px; } h3 { font-size: 20px; }
 .top { display: flex; align-items: center; gap: 14px; padding: 14px 22px; border-bottom: 1px solid var(--border); background: var(--card); }
 .brand { display: flex; align-items: center; gap: 10px; }
 .brand-name { font-family: 'Big Shoulders Display'; font-weight: 800; font-size: 24px; letter-spacing: .04em; text-transform: uppercase; }
-.logo { width: 28px; height: 28px; border-radius: 8px; background: var(--accent); display: grid; place-items: center; }
-.logo i { width: 12px; height: 12px; border: 2.5px solid var(--accent-ink); border-radius: 50%; }
+.logo { width: 28px; height: 28px; border-radius: 8px; background: linear-gradient(135deg, #FF5E62, #FFB347); display: grid; place-items: center; color: #fff; font: 700 16px/1 'Work Sans'; }
+.logo i::before { content: "\21C4"; font-style: normal; }
 .me { margin-left: auto; color: var(--muted); font-size: 14px; }
 .me b { color: var(--text); font-weight: 600; }
 .icon-btn { background: var(--card-2); border: 1px solid var(--border); color: var(--text); width: 36px; height: 36px; border-radius: 50%; font-size: 17px; cursor: pointer; }

@@ -71,13 +71,14 @@ function itemFor(t) {
   switch (t.status) {
     case 'waiting': status = `Waiting for ${t.peerName} to accept…`; break;
     case 'prompt': status = 'Waiting for your answer'; break;
-    case 'sending': case 'receiving': status = `${pct}% · ${fmtSize(t.doneBytes)} of ${fmtSize(t.totalSize)}`; break;
+    case 'sending': case 'receiving': status = `${pct}% · ${fmtSize(t.doneBytes)} of ${fmtSize(t.totalSize)} · ${window.Eta.describe(t.id, t.doneBytes, t.totalSize)}`; break;
     case 'done': status = t.verified ? 'Done · verified exact copy' : 'Done'; cls = 'status-done'; break;
     case 'declined': status = 'Declined'; cls = 'status-bad'; break;
     case 'cancelled': status = t.error || 'Cancelled'; cls = 'status-bad'; break;
     case 'failed': status = t.error || 'Failed'; cls = 'status-bad'; break;
   }
   const active = !FINAL.includes(t.status);
+  if (!active) window.Eta.clear(t.id);
   const actions = el('div', { class: 'item-actions' });
   if (active) actions.append(el('button', { class: 'pill small', text: 'Cancel', onclick: () => window.ls.cancel(t.id) }));
   if (t.status === 'done' && t.direction === 'recv') {

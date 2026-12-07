@@ -1,25 +1,26 @@
-// Draws build/icon.png (512x512): indigo rounded square with broadcast arcs. No dependencies.
+// Draws build/icon.png (512x512): coral-to-amber rounded square with two crossing arrows. No dependencies.
 const fs = require('fs');
 const zlib = require('zlib');
 const N = 512;
 const px = Buffer.alloc(N * N * 4);
-const cx = N / 2, cy = N * 0.56;
-function cover(x, y) { // rounded square coverage
-  const r = 112, m = 0;
-  const dx = Math.max(Math.abs(x - N / 2) - (N / 2 - m - r), 0), dy = Math.max(Math.abs(y - N / 2) - (N / 2 - m - r), 0);
+const seg=(x,y,x1,y1,x2,y2)=>{const dx=x2-x1,dy=y2-y1;let t=((x-x1)*dx+(y-y1)*dy)/(dx*dx+dy*dy);t=Math.max(0,Math.min(1,t));return Math.hypot(x-(x1+t*dx),y-(y1+t*dy));};
+function cover(x, y) {
+  const r = 112;
+  const dx = Math.max(Math.abs(x - N / 2) - (N / 2 - r), 0), dy = Math.max(Math.abs(y - N / 2) - (N / 2 - r), 0);
   return Math.max(0, Math.min(1, r + 0.5 - Math.hypot(dx, dy)));
 }
+// Two arrows passing each other: send and receive.
+const W = 21;
+const parts = [
+  [120,194,392,194],[392,194,330,132],[392,194,330,256],
+  [392,318,120,318],[120,318,182,256],[120,318,182,380],
+];
 for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
   const a = cover(x, y);
-  const t = y / N;
-  let r = 91 + 30 * t, g = 91 + 20 * t, b = 240 + 8 * t; // indigo gradient
-  const d = Math.hypot(x - cx, y - cy);
-  const ang = Math.atan2(cy - y, x - cx); // upward arcs
+  const t = (x + y) / (2 * N);
+  let r = 255 - 10 * t, g = 94 + 110 * t, b = 98 - 40 * t; // coral to amber
   let w = 0;
-  if (d < 34) w = Math.max(w, Math.min(1, 34.5 - d));
-  if (ang > Math.PI * 0.2 && ang < Math.PI * 0.8) {
-    for (const R of [110, 175, 240]) w = Math.max(w, Math.min(1, 17 + 0.5 - Math.abs(d - R)));
-  }
+  for (const p of parts) w = Math.max(w, Math.min(1, W + 0.5 - seg(x, y, ...p)));
   r = r + (255 - r) * w; g = g + (255 - g) * w; b = b + (255 - b) * w;
   const i = (y * N + x) * 4;
   px[i] = r; px[i + 1] = g; px[i + 2] = b; px[i + 3] = Math.round(a * 255);
