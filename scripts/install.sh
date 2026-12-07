@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # One-line installer for Mac and Linux. Downloads the latest LocalShare and sets it up.
 set -euo pipefail
-REPO="OWNER/REPO"   # <- replace with your GitHub user/repo
+REPO="krishnasmiles/localshare"   # <- replace with your GitHub user/repo
 BASE="https://github.com/$REPO/releases/latest/download"
 case "$(uname -s)" in
   Darwin)
