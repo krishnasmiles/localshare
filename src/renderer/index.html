@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LocalShare</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="logo" aria-hidden="true"><i></i></span><span class="brand-name">LocalShare</span></div>
+  <div class="me" id="me"></div>
+  <button class="icon-btn" id="btn-settings" aria-label="Settings" title="Settings">⚙</button>
+</header>
+
+<main>
+  <section class="panel nearby">
+    <div class="panel-head">
+      <h2>Nearby</h2>
+      <button class="pill" id="btn-all" hidden>Send to everyone</button>
+    </div>
+    <div id="peers" class="peers"></div>
+    <div id="empty" class="empty">
+      <div class="pulse" aria-hidden="true"><span></span><span></span><span></span></div>
+      <h3>Looking for people on this Wi-Fi…</h3>
+      <p>Ask them to open LocalShare. They show up here by themselves — no codes, no addresses.</p>
+    </div>
+  </section>
+
+  <section class="panel activity">
+    <div class="panel-head">
+      <h2>Activity</h2>
+      <button class="link" id="btn-clear">Clear</button>
+    </div>
+    <ul id="activity" class="activity-list"></ul>
+    <p id="activity-empty" class="muted center">Nothing sent or received yet.</p>
+  </section>
+</main>
+
+<div id="drop-hint" class="drop-hint" hidden>Drop to send</div>
+
+<div class="modal" id="modal-name" hidden>
+  <div class="card">
+    <h2>Welcome to LocalShare</h2>
+    <p class="muted">Pick the name people will see when you show up on their screen.</p>
+    <input id="name-input" maxlength="40" placeholder="Your name" autocomplete="off">
+    <button class="pill primary" id="name-save">Continue</button>
+  </div>
+</div>
+
+<div class="modal" id="modal-incoming" hidden>
+  <div class="card">
+    <h2 id="in-title"></h2>
+    <p class="muted" id="in-detail"></p>
+    <ul id="in-names" class="names"></ul>
+    <div class="row">
+      <button class="pill" id="in-decline">Decline</button>
+      <button class="pill primary" id="in-accept">Accept</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="modal-settings" hidden>
+  <div class="card">
+    <h2>Settings</h2>
+    <label class="field">Your name<input id="set-name" maxlength="40"></label>
+    <label class="field">Received files go to
+      <div class="row tight"><input id="set-dir" readonly><button class="pill" id="set-dir-pick">Change</button></div>
+    </label>
+    <label class="check"><input type="checkbox" id="set-auto"> Accept files automatically (no questions asked)</label>
+    <label class="check" id="login-row"><input type="checkbox" id="set-login"> Start LocalShare when I sign in</label>
+    <div class="row">
+      <button class="pill" id="set-open">Open received folder</button>
+      <button class="pill primary" id="set-save">Done</button>
+    </div>
+  </div>
+</div>
+
+<div id="toasts" class="toasts" aria-live="polite"></div>
+<script src="renderer.js"></script>
+</body>
+</html>
