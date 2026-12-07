@@ -11,13 +11,13 @@
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-html, body { height: 100%; margin: 0; }
+html, body { height: 100%; margin: 0; overflow: hidden; }
 body { background: var(--bg); color: var(--text); font: 15px/1.45 'Work Sans', system-ui, sans-serif; display: flex; flex-direction: column; user-select: none; }
 h2, h3 { font-family: 'Big Shoulders Display', 'Work Sans', sans-serif; letter-spacing: .02em; margin: 0; text-transform: uppercase; }
 h2 { font-size: 22px; } h3 { font-size: 20px; }
 .muted { color: var(--muted); } .center { text-align: center; }
 
-.top { display: flex; align-items: center; gap: 14px; padding: 14px 22px; border-bottom: 1px solid var(--border); background: var(--card); }
+.top { flex: none; display: flex; align-items: center; gap: 14px; padding: 14px 22px; border-bottom: 1px solid var(--border); background: var(--card); }
 .brand { display: flex; align-items: center; gap: 10px; }
 .brand-name { font-family: 'Big Shoulders Display'; font-weight: 800; font-size: 24px; letter-spacing: .04em; text-transform: uppercase; }
 .logo { width: 28px; height: 28px; border-radius: 8px; background: linear-gradient(135deg, #FF5E62, #FFB347); display: grid; place-items: center; color: #fff; font: 700 16px/1 'Work Sans'; }
@@ -26,8 +26,8 @@ h2 { font-size: 22px; } h3 { font-size: 20px; }
 .me b { color: var(--text); font-weight: 600; }
 .icon-btn { background: var(--card-2); border: 1px solid var(--border); color: var(--text); width: 36px; height: 36px; border-radius: 50%; font-size: 17px; cursor: pointer; }
 
-main { flex: 1; min-height: 0; display: grid; grid-template-columns: 1.35fr 1fr; gap: 18px; padding: 18px 22px 22px; }
-@media (max-width: 820px) { main { grid-template-columns: 1fr; grid-template-rows: auto 1fr; } }
+main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 18px; padding: 18px 22px 22px; }
+@media (max-width: 820px) { main { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); } }
 .panel { background: var(--card); border: 1px solid var(--border); border-radius: 18px; box-shadow: var(--shadow); padding: 18px; display: flex; flex-direction: column; min-height: 0; }
 .panel-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
 
